@@ -57,13 +57,14 @@ function RegistroContenido() {
 
     const { error } = await supabase.auth.updateUser({ password });
 
-    setCargando(false);
     if (error) {
+      setCargando(false);
       setMensaje(`Error: ${error.message}`);
-    } else {
-      setMensaje("Cuenta creada correctamente. Redirigiendo...");
-      setTimeout(() => router.push("/profile"), 1500);
+      return;
     }
+
+    setMensaje("Cuenta creada. Configurando tu perfil...");
+    setTimeout(() => router.push("/onboarding"), 1200);
   }
 
   if (verificando) {
@@ -83,7 +84,6 @@ function RegistroContenido() {
           <h2>Acceso no válido</h2>
           <p style={{ color: "var(--slate)" }}>
             Este link de invitación no es válido o ya fue usado.
-            Solicita una nueva invitación.
           </p>
           <a href="/login">
             <button type="button" style={{ width: "100%", marginTop: "1rem" }}>
@@ -98,11 +98,10 @@ function RegistroContenido() {
   return (
     <div style={{ maxWidth: 400, margin: "4rem auto" }}>
       <div className="card">
-        <h2 style={{ marginBottom: "0.25rem" }}>Crear tu contraseña</h2>
+        <h2 style={{ marginBottom: "0.25rem" }}>Bienvenido a Poker Tracker</h2>
         <p style={{ color: "var(--slate)", marginBottom: "1.5rem", fontSize: "0.9rem" }}>
-          Fuiste invitado a Poker Tracker. Elige una contraseña para tu cuenta.
+          Elige una contraseña para tu cuenta. Luego te pediremos algunos datos de tu juego.
         </p>
-
         <label>Contraseña</label>
         <input
           type="password"
@@ -111,7 +110,6 @@ function RegistroContenido() {
           placeholder="Mínimo 6 caracteres"
           autoComplete="new-password"
         />
-
         <label>Confirmar contraseña</label>
         <input
           type="password"
@@ -121,22 +119,11 @@ function RegistroContenido() {
           placeholder="Repite tu contraseña"
           autoComplete="new-password"
         />
-
-        <button
-          type="button"
-          onClick={handleRegistro}
-          disabled={cargando}
-          style={{ width: "100%" }}
-        >
-          {cargando ? "Guardando..." : "Crear cuenta"}
+        <button type="button" onClick={handleRegistro} disabled={cargando} style={{ width: "100%" }}>
+          {cargando ? "Creando cuenta..." : "Crear cuenta y continuar →"}
         </button>
-
         {mensaje && (
-          <p style={{
-            marginTop: "1rem",
-            fontSize: "0.9rem",
-            color: mensaje.includes("correctamente") ? "var(--pos)" : "var(--crimson)"
-          }}>
+          <p style={{ marginTop: "1rem", fontSize: "0.9rem", color: "var(--slate)" }}>
             {mensaje}
           </p>
         )}
