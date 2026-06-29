@@ -1,11 +1,11 @@
 "use client";
 export const dynamic = "force-dynamic";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "../../lib/supabaseClient";
 
-export default function TeoriaPage() {
+function TeoriaContenido() {
   const [articles, setArticles] = useState([]);
   const [abierto, setAbierto] = useState(null);
   const searchParams = useSearchParams();
@@ -36,7 +36,7 @@ export default function TeoriaPage() {
           style={{
             borderBottom: "1px solid var(--line)",
             padding: "0.75rem 0",
-            background: abierto === a.id ? "rgba(212,162,76,0.06)" : "transparent",
+            background: abierto === a.id ? "rgba(255,255,255,0.03)" : "transparent",
           }}
         >
           <h3 style={{ cursor: "pointer", margin: 0, fontSize: "1.1rem" }} onClick={() => setAbierto(abierto === a.id ? null : a.id)}>
@@ -46,8 +46,16 @@ export default function TeoriaPage() {
         </div>
       ))}
       {articles.length === 0 && (
-        <p style={{ color: "var(--slate)" }}>No hay artículos todavía. Agrégalos desde el Table Editor de Supabase.</p>
+        <p style={{ color: "var(--slate)" }}>No hay artículos todavía.</p>
       )}
     </div>
+  );
+}
+
+export default function TeoriaPage() {
+  return (
+    <Suspense fallback={<div className="card">Cargando...</div>}>
+      <TeoriaContenido />
+    </Suspense>
   );
 }
