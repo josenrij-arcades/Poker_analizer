@@ -3,28 +3,34 @@
 import { useState } from "react";
 
 const LINKS = [
-  { href: "/", label: "Inicio" },
-  { href: "/profile", label: "Perfil" },
-  { href: "/hands", label: "Manos" },
-  { href: "/teoria", label: "Teoría" },
+  { href: "/", label: "Dashboard" },
+  { href: "/hands", label: "Coach IA" },
   { href: "/rangos", label: "Rangos" },
-  { href: "/tools", label: "Herramientas" },
   { href: "/mtt", label: "MTT" },
+  { href: "/tools", label: "Tools" },
+  { href: "/teoria", label: "Teoría" },
+  { href: "/profile", label: "Perfil" },
 ];
 
 export default function NavBar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header>
-      <div className="navbar">
-        <a href="/" className="nav-logo">Poker Tracker</a>
+    <header className="navbar">
+      <div className="nav-inner">
+        <a href="/" className="nav-logo" aria-label="EVLab inicio">
+          <span className="nav-mark">EV</span>
+          <span className="nav-brand">
+            EVLab
+            <small>Poker Study Lab</small>
+          </span>
+        </a>
 
-        <div className="nav-links-desktop">
+        <nav className="nav-links-desktop" aria-label="Navegación principal">
           {LINKS.map((l) => (
             <a key={l.href} href={l.href}>{l.label}</a>
           ))}
-        </div>
+        </nav>
 
         <button
           className="nav-toggle"
@@ -36,13 +42,13 @@ export default function NavBar() {
       </div>
 
       {open && (
-        <div className="nav-mobile-panel">
+        <nav className="nav-mobile-panel" aria-label="Navegación móvil">
           {LINKS.map((l) => (
             <a key={l.href} href={l.href} onClick={() => setOpen(false)}>
               {l.label}
             </a>
           ))}
-        </div>
+        </nav>
       )}
     </header>
   );
