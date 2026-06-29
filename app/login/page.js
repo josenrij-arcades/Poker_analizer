@@ -10,40 +10,56 @@ export default function LoginPage() {
   const [mensaje, setMensaje] = useState("");
   const [cargando, setCargando] = useState(false);
 
-  async function handleSignUp() {
-    setCargando(true);
-    setMensaje("");
-    const { error } = await supabase.auth.signUp({ email, password });
-    setCargando(false);
-    setMensaje(error ? `Error: ${error.message}` : "Cuenta creada. Revisa tu correo si pide confirmación, luego inicia sesión.");
-  }
-
   async function handleSignIn() {
     setCargando(true);
     setMensaje("");
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setCargando(false);
     if (error) {
-      setMensaje(`Error: ${error.message}`);
+      setMensaje("Email o contraseña incorrectos.");
     } else {
-      window.location.href = "/profile";
+      window.location.href = "/";
     }
   }
 
   return (
-    <div className="card" style={{ maxWidth: 400, margin: "2rem auto" }}>
-      <h2>Iniciar sesión / Crear cuenta</h2>
-      <div>
+    <div style={{ maxWidth: 400, margin: "4rem auto" }}>
+      <div className="card">
+        <h2 style={{ marginBottom: "0.25rem" }}>Poker Tracker</h2>
+        <p style={{ color: "var(--slate)", marginBottom: "1.5rem", fontSize: "0.9rem" }}>
+          Acceso solo por invitación.
+        </p>
         <label>Email</label>
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleSignIn()}
+          placeholder="tu@email.com"
+          autoComplete="email"
+        />
         <label>Contraseña</label>
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        <div style={{ display: "flex", gap: "0.5rem" }}>
-          <button type="button" onClick={handleSignIn} disabled={cargando}>Entrar</button>
-          <button type="button" onClick={handleSignUp} disabled={cargando} style={{ background: "#666" }}>Crear cuenta</button>
-        </div>
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleSignIn()}
+          autoComplete="current-password"
+        />
+        <button type="button" onClick={handleSignIn} disabled={cargando} style={{ width: "100%" }}>
+          {cargando ? "Entrando..." : "Entrar"}
+        </button>
+        {mensaje && (
+          <p style={{ color: "var(--crimson)", marginTop: "1rem", fontSize: "0.9rem" }}>
+            {mensaje}
+          </p>
+        )}
+        <p style={{ marginTop: "1.5rem", textAlign: "center" }}>
+          <a href="/recuperar" style={{ color: "var(--slate)", fontSize: "0.9rem" }}>
+            ¿Olvidaste tu contraseña?
+          </a>
+        </p>
       </div>
-      {mensaje && <p style={{ marginTop: "1rem" }}>{mensaje}</p>}
     </div>
   );
 }
