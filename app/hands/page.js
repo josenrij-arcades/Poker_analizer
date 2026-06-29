@@ -107,6 +107,19 @@ export default function HandsPage() {
     setCamposExtraidos(null);
 
     try {
+      const { data: authData } = await (await import("../../lib/supabaseClient")).supabase.auth.getUser();
+      const limitRes = await fetch("/api/check-limit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: authData?.user?.id, tipo: "hand" }),
+      });
+      const limitData = await limitRes.json();
+      if (!limitData.permitido) {
+        setErrorIA(limitData.mensaje || "Límite de análisis alcanzado.");
+        setAnalizando(false);
+        return;
+      }
+
       const [header, base64Data] = imagenPreview.split(",");
       const mediaType = header.match(/data:(.*);base64/)?.[1] || "image/png";
 

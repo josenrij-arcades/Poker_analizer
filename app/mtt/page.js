@@ -212,6 +212,18 @@ export default function MttPage() {
   async function generarConsejo(stats) {
     setGenerandoConsejo(true);
     try {
+      const { data: authData } = await (await import("../../lib/supabaseClient")).supabase.auth.getUser();
+      const limitRes = await fetch("/api/check-limit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: authData?.user?.id, tipo: "mtt" }),
+      });
+      const limitData = await limitRes.json();
+      if (!limitData.permitido) {
+        setGenerandoConsejo(false);
+        return;
+      }
+
       const res = await fetch("/api/mtt-advice", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
