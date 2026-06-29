@@ -2,43 +2,30 @@
 export const dynamic = "force-dynamic";
 
 import { Suspense, useEffect, useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabaseClient";
 
 function RegistroContenido() {
-  const searchParams = useSearchParams();
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [cargando, setCargando] = useState(false);
-  const [tokenValido, setTokenValido] = useState(false);
+  const [listo, setListo] = useState(false);
   const [verificando, setVerificando] = useState(true);
 
   useEffect(() => {
-    verificarToken();
+    verificarSesion();
   }, []);
 
-  async function verificarToken() {
-    const token = searchParams.get("token");
-    const type = searchParams.get("type");
-
-    if (!token || type !== "invite") {
-      setVerificando(false);
-      setTokenValido(false);
-      return;
-    }
-
-    const { error } = await supabase.auth.verifyOtp({
-      token_hash: token,
-      type: "invite",
-    });
-
+  async function verificarSesion() {
+    // Supabase maneja el token del hash automaticamente
+    // Solo verificamos si hay una sesion activa despues de que Supabase procese el hash
+    await new Promise((r) => setTimeout(r, 800));
+    const { data } = await supabase.auth.getSession();
     setVerificando(false);
-    if (error) {
-      setTokenValido(false);
-    } else {
-      setTokenValido(true);
+    if (data?.session) {
+      setListo(true);
     }
   }
 
@@ -51,7 +38,6 @@ function RegistroContenido() {
       setMensaje("Las contraseñas no coinciden.");
       return;
     }
-
     setCargando(true);
     setMensaje("");
 
@@ -77,13 +63,13 @@ function RegistroContenido() {
     );
   }
 
-  if (!tokenValido) {
+  if (!listo) {
     return (
       <div style={{ maxWidth: 400, margin: "4rem auto" }}>
         <div className="card">
-          <h2>Acceso no válido</h2>
+          <h2>Link no válido</h2>
           <p style={{ color: "var(--slate)" }}>
-            Este link de invitación no es válido o ya fue usado.
+            Este link de invitación no es válido o ya fue usado. Solicita una nueva invitación.
           </p>
           <a href="/login">
             <button type="button" style={{ width: "100%", marginTop: "1rem" }}>
