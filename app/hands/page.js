@@ -4,6 +4,8 @@ export const dynamic = "force-dynamic";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../../lib/supabaseClient";
 import { comprimirImagen } from "../../lib/imageCompress";
+import CoachResult from "../../components/coach/CoachResult";
+import FeedbackCard from "../../components/coach/FeedbackCard";
 
 function ScoreBadge({ label, score, comment }) {
   let claseColor = "";
@@ -19,31 +21,6 @@ function ScoreBadge({ label, score, comment }) {
         </span>
       </div>
       {comment && <p style={{ color: "var(--slate)", fontSize: "0.9rem", margin: "0.25rem 0 0" }}>{comment}</p>}
-    </div>
-  );
-}
-
-function GtoCard({ gto }) {
-  if (!gto) return null;
-  return (
-    <div className="card">
-      <h2>Análisis GTO</h2>
-      <ScoreBadge label="Preflop" score={gto.preflop?.score} comment={gto.preflop?.comment} />
-      <ScoreBadge label="Flop" score={gto.flop?.score} comment={gto.flop?.comment} />
-      <ScoreBadge label="Turn" score={gto.turn?.score} comment={gto.turn?.comment} />
-      <ScoreBadge label="River" score={gto.river?.score} comment={gto.river?.comment} />
-      {gto.overall_comment && (
-        <p style={{ marginTop: "1rem", borderTop: "1px solid var(--line)", paddingTop: "1rem" }}>
-          {gto.overall_comment}
-        </p>
-      )}
-      {gto.recommended_lesson_slug && gto.recommended_lesson_title && (
-        <a href={`/teoria?slug=${gto.recommended_lesson_slug}`}>
-          <button type="button" style={{ marginTop: "0.5rem" }}>
-            Ver lección: {gto.recommended_lesson_title} →
-          </button>
-        </a>
-      )}
     </div>
   );
 }
@@ -238,6 +215,13 @@ export default function HandsPage() {
         body: JSON.stringify({ userId: user?.id, tipo: "hand" }),
       });
       const limitData = await limitRes.json();
+
+      if (!limitRes.ok || limitData.error) {
+        setErrorIA(limitData.error || "Error validando límite de análisis.");
+        setAnalizando(false);
+        return;
+      }
+
       if (!limitData.permitido) {
         setErrorIA(limitData.mensaje || "Límite de análisis alcanzado.");
         setAnalizando(false);
@@ -466,7 +450,8 @@ export default function HandsPage() {
         </div>
       )}
 
-      <GtoCard gto={gtoReview} />
+      <CoachResult gto={gtoReview} />
+      <FeedbackCard user={user} gto={gtoReview} />
 
       {mensaje && <p style={{ marginBottom: "1rem" }}>{mensaje}</p>}
 

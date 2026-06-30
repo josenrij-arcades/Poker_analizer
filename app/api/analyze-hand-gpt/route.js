@@ -67,6 +67,7 @@ Scores del 1 (mala jugada) al 10 (optima). Si el heroe no estaba en la mano para
         model: "gpt-5.5",
         max_completion_tokens: 2000,
         reasoning_effort: "low",
+        response_format: { type: "json_object" },
         messages: [
           {
             role: "user",
@@ -88,15 +89,39 @@ Scores del 1 (mala jugada) al 10 (optima). Si el heroe no estaba en la mano para
       );
     }
 
-    const rawText = data.choices?.[0]?.message?.content || "{}";
-    const cleaned = rawText.replace(/```json|```/g, "").trim();
+    const rawText = data.choices?.[0]?.message?.content || "";
+
+    function extractJson(text) {
+      const cleaned = String(text || "").replace(/```json|```/g, "").trim();
+
+      if (!cleaned) return null;
+
+      try {
+        return JSON.parse(cleaned);
+      } catch (_) {
+        const first = cleaned.indexOf("{");
+        const last = cleaned.lastIndexOf("}");
+
+        if (first !== -1 && last !== -1 && last > first) {
+          const possibleJson = cleaned.slice(first, last + 1);
+          return JSON.parse(possibleJson);
+        }
+
+        throw _;
+      }
+    }
 
     let parsed;
     try {
-      parsed = JSON.parse(cleaned);
+      parsed = extractJson(rawText);
+      if (!parsed) throw new Error("Respuesta vacía de GPT");
     } catch (e) {
+      console.error("Respuesta GPT no parseable:", rawText);
       return Response.json(
-        { error: "No se pudo interpretar la respuesta de GPT", raw: rawText },
+        {
+          error: "No se pudo interpretar la respuesta de GPT",
+          raw: rawText?.slice?.(0, 1200) || null
+        },
         { status: 500 }
       );
     }
