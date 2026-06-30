@@ -91,6 +91,8 @@ export default function HandsPage() {
   function handleImagenSeleccionada(e) {
     const file = e.target.files[0];
     if (!file) return;
+
+    alert(`Tipo: ${file.type}\nTamaño: ${(file.size / 1024 / 1024).toFixed(2)} MB`);
     setErrorIA("");
     setGtoReview(null);
     setCamposExtraidos(null);
