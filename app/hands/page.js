@@ -48,6 +48,127 @@ function GtoCard({ gto }) {
   );
 }
 
+function EVCoachIntro() {
+  return (
+    <section className="card hero-card coach-hero">
+      <div className="hero-content">
+        <span className="eyebrow">EVCoach · Quick Review</span>
+        <h1>Analiza una mano en segundos.</h1>
+        <p className="hero-subtitle">
+          Sube una captura, deja que la IA lea la acción y recibe feedback calle por calle como si tuvieras un coach revisando contigo.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function AnalyzingState() {
+  const steps = [
+    "Leyendo cartas y posiciones",
+    "Detectando acción y resultado",
+    "Evaluando decisiones por calle",
+    "Construyendo explicación del coach",
+  ];
+
+  const [activeStep, setActiveStep] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveStep((prev) => (prev < steps.length - 1 ? prev + 1 : prev));
+    }, 1400);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="analyzing-box">
+      <div className="analyzing-step">
+        <span className="pulse-dot" />
+        <strong>EVCoach está pensando...</strong>
+      </div>
+
+      {steps.map((step, index) => (
+        <div key={step} className="analyzing-step">
+          {index < activeStep ? "✓" : index === activeStep ? "●" : "○"} {step}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function UploadCard({
+  imagenPreview,
+  analizando,
+  errorIA,
+  fileInputRef,
+  handleImagenSeleccionada,
+  analizarConIA,
+  modoManual,
+  setModoManual,
+  camposExtraidos,
+  manualForm,
+  setManualForm,
+  guardarManoManual,
+}) {
+  return (
+    <div className="card coach-upload">
+      <div>
+        <span className="eyebrow">Paso 1</span>
+        <h2>Sube tu captura</h2>
+        <p className="muted">
+          Usa una captura clara de la mano. EVLab comprimirá la imagen automáticamente antes de analizarla.
+        </p>
+      </div>
+
+      <div className="upload-zone">
+        <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImagenSeleccionada} />
+        <div className="upload-icon">📷</div>
+        <h3>{imagenPreview ? "Cambiar captura" : "Selecciona una captura"}</h3>
+        <p className="muted" style={{ marginBottom: 0 }}>
+          JPG, PNG o WEBP. En móvil también puedes elegir una captura reciente.
+        </p>
+      </div>
+
+      {imagenPreview && (
+        <div className="preview-box">
+          <span className="stat-label">Vista previa</span>
+          <img src={imagenPreview} alt="preview" />
+        </div>
+      )}
+
+      <button type="button" onClick={analizarConIA} disabled={!imagenPreview || analizando}>
+        {analizando ? "Analizando mano..." : "🧠 Analizar mano"}
+      </button>
+
+      {analizando && <AnalyzingState />}
+
+      {errorIA && <p style={{ color: "var(--danger)", marginTop: "0.5rem" }}>{errorIA}</p>}
+
+      {!camposExtraidos && (
+        <p style={{ marginTop: "0.5rem" }}>
+          <a href="#" onClick={(e) => { e.preventDefault(); setModoManual(!modoManual); }} style={{ fontSize: "0.9rem" }}>
+            {modoManual ? "Ocultar captura manual" : "¿Sin captura? Agregar mano manualmente"}
+          </a>
+        </p>
+      )}
+
+      {modoManual && !camposExtraidos && (
+        <div style={{ marginTop: "1rem", borderTop: "1px solid var(--line)", paddingTop: "1rem" }}>
+          <label>Descripción de la mano</label>
+          <textarea rows={4} value={manualForm.rawText} onChange={(e) => setManualForm({ ...manualForm, rawText: e.target.value })} />
+          <label>Stake</label>
+          <input value={manualForm.stake} onChange={(e) => setManualForm({ ...manualForm, stake: e.target.value })} />
+          <label>Posición</label>
+          <input value={manualForm.position} onChange={(e) => setManualForm({ ...manualForm, position: e.target.value })} />
+          <label>Resultado (BB)</label>
+          <input type="number" step="0.1" value={manualForm.result} onChange={(e) => setManualForm({ ...manualForm, result: e.target.value })} />
+          <button type="button" onClick={guardarManoManual}>Guardar mano</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function HandsPage() {
   const [user, setUser] = useState(null);
   const [hands, setHands] = useState([]);
@@ -306,42 +427,22 @@ export default function HandsPage() {
 
   return (
     <div>
-      <div className="card">
-        <h2>Cargar mano</h2>
-        <p style={{ color: "var(--slate)", marginBottom: "1rem" }}>
-          Sube una captura y la IA la analiza como coach: extrae los datos y te califica cada calle del 1 al 10.
-        </p>
-        <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImagenSeleccionada} />
-        {imagenPreview && (
-          <img src={imagenPreview} alt="preview" style={{ maxWidth: "100%", borderRadius: "6px", marginBottom: "1rem" }} />
-        )}
-        <button type="button" onClick={analizarConIA} disabled={!imagenPreview || analizando}>
-          {analizando ? "Analizando..." : "Analizar mano"}
-        </button>
-        {errorIA && <p style={{ color: "var(--crimson)", marginTop: "1rem" }}>{errorIA}</p>}
+      <EVCoachIntro />
 
-        {!camposExtraidos && (
-          <p style={{ marginTop: "1.5rem" }}>
-            <a href="#" onClick={(e) => { e.preventDefault(); setModoManual(!modoManual); }} style={{ fontSize: "0.85rem" }}>
-              {modoManual ? "Ocultar" : "¿Sin captura? Agregar manualmente"}
-            </a>
-          </p>
-        )}
-
-        {modoManual && !camposExtraidos && (
-          <div style={{ marginTop: "1rem", borderTop: "1px solid var(--line)", paddingTop: "1rem" }}>
-            <label>Descripción de la mano</label>
-            <textarea rows={4} value={manualForm.rawText} onChange={(e) => setManualForm({ ...manualForm, rawText: e.target.value })} />
-            <label>Stake</label>
-            <input value={manualForm.stake} onChange={(e) => setManualForm({ ...manualForm, stake: e.target.value })} />
-            <label>Posición</label>
-            <input value={manualForm.position} onChange={(e) => setManualForm({ ...manualForm, position: e.target.value })} />
-            <label>Resultado (BB)</label>
-            <input type="number" step="0.1" value={manualForm.result} onChange={(e) => setManualForm({ ...manualForm, result: e.target.value })} />
-            <button type="button" onClick={guardarManoManual}>Guardar mano</button>
-          </div>
-        )}
-      </div>
+      <UploadCard
+        imagenPreview={imagenPreview}
+        analizando={analizando}
+        errorIA={errorIA}
+        fileInputRef={fileInputRef}
+        handleImagenSeleccionada={handleImagenSeleccionada}
+        analizarConIA={analizarConIA}
+        modoManual={modoManual}
+        setModoManual={setModoManual}
+        camposExtraidos={camposExtraidos}
+        manualForm={manualForm}
+        setManualForm={setManualForm}
+        guardarManoManual={guardarManoManual}
+      />
 
       {camposExtraidos && (
         <div className="card">
