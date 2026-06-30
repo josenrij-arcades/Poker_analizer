@@ -378,7 +378,7 @@ button:disabled {
 
 .section-head {
   display: flex;
-  align-items: end;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
   margin: 1.6rem 0 .8rem;
@@ -724,4 +724,262 @@ textarea {
   0% { box-shadow: 0 0 0 0 rgba(79,140,255,.5); }
   70% { box-shadow: 0 0 0 9px rgba(79,140,255,0); }
   100% { box-shadow: 0 0 0 0 rgba(79,140,255,0); }
+}
+
+/* ---------- EVCOACH RESULT V2 ---------- */
+
+.grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.coach-result {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.coach-score-card {
+  background:
+    radial-gradient(circle at 80% 15%, rgba(79,140,255,.22), transparent 22rem),
+    rgba(21,31,50,.82);
+  border: 1px solid rgba(79,140,255,.24);
+  border-radius: 24px;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  box-shadow: 0 22px 70px rgba(0,0,0,.24);
+}
+
+.coach-score-number {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: clamp(3.2rem, 12vw, 6rem);
+  font-weight: 700;
+  line-height: .9;
+  letter-spacing: -.08em;
+  margin: .7rem 0 .35rem;
+}
+
+.coach-score-label {
+  color: var(--text);
+  font-weight: 800;
+  margin-bottom: 1rem;
+}
+
+.score-bar {
+  width: 100%;
+  height: 12px;
+  background: rgba(7,11,18,.7);
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.score-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary), var(--primary-2));
+}
+
+.coach-summary {
+  margin: 1.25rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.highlight-card,
+.study-card,
+.street-card {
+  background: rgba(255,255,255,.045);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 1.1rem;
+}
+
+.highlight-card.warning {
+  border-color: rgba(245,158,11,.25);
+  background: rgba(245,158,11,.055);
+}
+
+.study-card {
+  border-color: rgba(79,140,255,.28);
+  background: rgba(79,140,255,.055);
+}
+
+.street-list {
+  display: grid;
+  gap: .85rem;
+}
+
+.street-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .75rem;
+  align-items: start;
+}
+
+.street-card p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.street-score {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+
+@media (max-width: 700px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .street-card {
+    grid-template-columns: 1fr;
+  }
+
+  .street-score {
+    font-size: 1.4rem;
+  }
+}
+
+/* ---------- EVCOACH FEEDBACK ---------- */
+
+.feedback-card {
+  background: rgba(255,255,255,.045);
+  border: 1px solid rgba(79,140,255,.25);
+  border-radius: 22px;
+  padding: 1.15rem;
+  margin-bottom: 1.25rem;
+}
+
+.feedback-card.success {
+  border-color: rgba(34,197,94,.28);
+  background: rgba(34,197,94,.07);
+}
+
+.star-row {
+  display: flex;
+  gap: .35rem;
+  margin: .75rem 0 1rem;
+}
+
+.star {
+  width: auto;
+  min-height: auto;
+  padding: .15rem;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: rgba(148,163,184,.45);
+  font-size: 1.8rem;
+}
+
+.star:hover {
+  transform: scale(1.08);
+}
+
+.star.active {
+  color: #facc15;
+}
+
+/* ---------- ADMIN FEEDBACK ---------- */
+
+.feedback-bars {
+  display: grid;
+  gap: .8rem;
+}
+
+.feedback-bar-row {
+  display: grid;
+  grid-template-columns: 54px 1fr 36px;
+  align-items: center;
+  gap: .75rem;
+}
+
+.feedback-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(7,11,18,.7);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.feedback-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--primary-2));
+}
+
+.admin-feedback-list {
+  display: grid;
+  gap: .9rem;
+}
+
+.admin-feedback-item {
+  background: rgba(255,255,255,.045);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 1rem;
+}
+
+.admin-feedback-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: .65rem;
+}
+
+.admin-feedback-item p {
+  margin: .5rem 0;
+}
+
+.admin-feedback-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.admin-feedback-meta span {
+  background: rgba(255,255,255,.055);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: .25rem .55rem;
+}
+
+/* ---------- EVLAB ADMIN V1.1 ---------- */
+
+.admin-compact-hero {
+  min-height: auto;
+  padding: 1.5rem;
+  background:
+    radial-gradient(circle at 82% 20%, rgba(79,140,255,.18), transparent 20rem),
+    rgba(21,31,50,.78);
+}
+
+.admin-compact-hero h1 {
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 1;
+  margin-bottom: .85rem;
+}
+
+.admin-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+
+.score-mini-track {
+  height: 9px;
+  background: rgba(7,11,18,.7);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: .85rem;
+}
+
+.score-mini-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary), var(--primary-2));
 }
