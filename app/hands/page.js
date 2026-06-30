@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../../lib/supabaseClient";
+import { comprimirImagen } from "../../lib/imageCompress";
 
 function ScoreBadge({ label, score, comment }) {
   let claseColor = "";
@@ -88,17 +89,18 @@ export default function HandsPage() {
     if (!error) setHands(data || []);
   }
 
-  function handleImagenSeleccionada(e) {
+  async function handleImagenSeleccionada(e) {
     const file = e.target.files[0];
     if (!file) return;
-
-    alert(`Tipo: ${file.type}\nTamaño: ${(file.size / 1024 / 1024).toFixed(2)} MB`);
     setErrorIA("");
     setGtoReview(null);
     setCamposExtraidos(null);
-    const reader = new FileReader();
-    reader.onload = () => setImagenPreview(reader.result);
-    reader.readAsDataURL(file);
+    try {
+      const comprimida = await comprimirImagen(file);
+      setImagenPreview(comprimida);
+    } catch (err) {
+      setErrorIA("No se pudo procesar la imagen seleccionada.");
+    }
   }
 
   async function analizarConIA() {
