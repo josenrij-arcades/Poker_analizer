@@ -6,6 +6,7 @@ const LINKS = [
   { href: "/", label: "Dashboard" },
   { href: "/hands", label: "Coach IA" },
   { href: "/rangos", label: "Rangos" },
+  { href: "/trainer", label: "Trainer" },
   { href: "/mtt", label: "MTT" },
   { href: "/tools", label: "Tools" },
   { href: "/teoria", label: "Teoría" },
