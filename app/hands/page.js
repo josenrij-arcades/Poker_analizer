@@ -7,6 +7,13 @@ import { comprimirImagen } from "../../lib/imageCompress";
 import CoachResult from "../../components/coach/CoachResult";
 import FeedbackCard from "../../components/coach/FeedbackCard";
 
+const STAKES_OPCIONES = [
+  "NL2", "NL5", "NL10", "NL25", "NL50",
+  "MTT $1-$3", "MTT $3-$10", "MTT $10-$25", "MTT $25+",
+];
+const POSICIONES_OPCIONES = ["UTG", "UTG+1", "MP", "HJ", "CO", "BTN", "SB", "BB"];
+
+
 function ScoreBadge({ label, score, comment }) {
   let claseColor = "";
   if (score !== null && score !== undefined) {
@@ -122,11 +129,19 @@ function UploadCard({
       {errorIA && <p style={{ color: "var(--danger)", marginTop: "0.5rem" }}>{errorIA}</p>}
 
       {!camposExtraidos && (
-        <p style={{ marginTop: "0.5rem" }}>
-          <a href="#" onClick={(e) => { e.preventDefault(); setModoManual(!modoManual); }} style={{ fontSize: "0.9rem" }}>
-            {modoManual ? "Ocultar captura manual" : "¿Sin captura? Agregar mano manualmente"}
-          </a>
-        </p>
+        <button
+          type="button"
+          onClick={() => setModoManual(!modoManual)}
+          style={{
+            marginTop: "0.75rem",
+            width: "100%",
+            background: "transparent",
+            color: "var(--cream)",
+            border: "1px dashed var(--line)",
+          }}
+        >
+          {modoManual ? "Ocultar formulario manual" : "✍️ ¿Sin captura? Agregar mano manualmente"}
+        </button>
       )}
 
       {modoManual && !camposExtraidos && (
@@ -134,9 +149,15 @@ function UploadCard({
           <label>Descripción de la mano</label>
           <textarea rows={4} value={manualForm.rawText} onChange={(e) => setManualForm({ ...manualForm, rawText: e.target.value })} />
           <label>Stake</label>
-          <input value={manualForm.stake} onChange={(e) => setManualForm({ ...manualForm, stake: e.target.value })} />
+          <select value={manualForm.stake} onChange={(e) => setManualForm({ ...manualForm, stake: e.target.value })}>
+                <option value="">Selecciona...</option>
+                {STAKES_OPCIONES.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
           <label>Posición</label>
-          <input value={manualForm.position} onChange={(e) => setManualForm({ ...manualForm, position: e.target.value })} />
+          <select value={manualForm.position} onChange={(e) => setManualForm({ ...manualForm, position: e.target.value })}>
+                <option value="">Selecciona...</option>
+                {POSICIONES_OPCIONES.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
           <label>Resultado (BB)</label>
           <input type="number" step="0.1" value={manualForm.result} onChange={(e) => setManualForm({ ...manualForm, result: e.target.value })} />
           <button type="button" onClick={guardarManoManual}>Guardar mano</button>
@@ -389,6 +410,8 @@ export default function HandsPage() {
       const data = await res.json();
       if (!res.ok || data.error) {
         setEdicionMensaje(data.error || "Error al reanalizar.");
+      } else if (data.gto?.invalid) {
+        setEdicionMensaje("La descripción no corresponde a una mano de poker válida. Corrígela e intenta de nuevo.");
       } else {
         setEdicionGto(data.gto);
       }
@@ -441,9 +464,15 @@ export default function HandsPage() {
             onChange={(e) => setCamposExtraidos({ ...camposExtraidos, rawText: e.target.value })}
           />
           <label>Stake</label>
-          <input value={camposExtraidos.stake} onChange={(e) => setCamposExtraidos({ ...camposExtraidos, stake: e.target.value })} />
+          <select value={camposExtraidos.stake} onChange={(e) => setCamposExtraidos({ ...camposExtraidos, stake: e.target.value })}>
+                <option value="">Selecciona...</option>
+                {STAKES_OPCIONES.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
           <label>Posición</label>
-          <input value={camposExtraidos.position} onChange={(e) => setCamposExtraidos({ ...camposExtraidos, position: e.target.value })} />
+          <select value={camposExtraidos.position} onChange={(e) => setCamposExtraidos({ ...camposExtraidos, position: e.target.value })}>
+                <option value="">Selecciona...</option>
+                {POSICIONES_OPCIONES.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
           <label>Resultado (BB)</label>
           <input type="number" step="0.1" value={camposExtraidos.result} onChange={(e) => setCamposExtraidos({ ...camposExtraidos, result: e.target.value })} />
           <button type="button" onClick={guardarManoDesdeAnalisis}>Guardar mano</button>
@@ -457,7 +486,7 @@ export default function HandsPage() {
 
       <div className="card">
         <h2>Historial de manos</h2>
-        <table>
+        <table className="tabla-historial">
           <thead>
             <tr><th>Fecha</th><th>Stake</th><th>Posición</th><th>Resultado</th><th></th></tr>
           </thead>
@@ -476,11 +505,17 @@ export default function HandsPage() {
                       <div style={{ display: "flex", gap: "0.75rem" }}>
                         <div style={{ flex: 1 }}>
                           <label>Stake</label>
-                          <input value={edicionForm.stake} onChange={(e) => setEdicionForm({ ...edicionForm, stake: e.target.value })} />
+                          <select value={edicionForm.stake} onChange={(e) => setEdicionForm({ ...edicionForm, stake: e.target.value })}>
+                <option value="">Selecciona...</option>
+                {STAKES_OPCIONES.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
                         </div>
                         <div style={{ flex: 1 }}>
                           <label>Posición</label>
-                          <input value={edicionForm.position} onChange={(e) => setEdicionForm({ ...edicionForm, position: e.target.value })} />
+                          <select value={edicionForm.position} onChange={(e) => setEdicionForm({ ...edicionForm, position: e.target.value })}>
+                <option value="">Selecciona...</option>
+                {POSICIONES_OPCIONES.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
                         </div>
                         <div style={{ flex: 1 }}>
                           <label>Resultado (BB)</label>
@@ -524,11 +559,11 @@ export default function HandsPage() {
                 </tr>
               ) : (
                 <tr key={h.id}>
-                  <td>{new Date(h.created_at).toLocaleDateString()}</td>
+                  <td>{new Date(h.created_at).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" })} {new Date(h.created_at).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</td>
                   <td>{h.stake}</td>
                   <td>{h.position}</td>
-                  <td className={Number(h.result) >= 0 ? "pos" : "neg"}>
-                    {Number(h.result) >= 0 ? "+" : ""}{h.result}
+                  <td className={h.result == null ? "" : Number(h.result) >= 0 ? "pos" : "neg"}>
+                    {h.result == null || h.result === "" ? "—" : `${Number(h.result) >= 0 ? "+" : ""}${h.result} BB`}
                   </td>
                   <td style={{ display: "flex", gap: "0.4rem" }}>
                     <button onClick={() => iniciarEdicion(h)} style={{ background: "transparent", color: "var(--cream)", border: "1px solid var(--line)" }}>

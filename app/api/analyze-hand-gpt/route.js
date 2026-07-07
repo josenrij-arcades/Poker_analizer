@@ -16,6 +16,40 @@ export async function POST(request) {
       );
     }
 
+    // Validacion rapida: verificar que la imagen sea una mano de poker
+    const validateRes = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        max_completion_tokens: 10,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "image_url", image_url: { url: `data:${mediaType};base64,${imageBase64}` } },
+              { type: "text", text: 'Does this image show a poker hand replay or screenshot from a poker app like GGPoker? Answer only "YES" or "NO".' },
+            ],
+          },
+        ],
+      }),
+    });
+    const validateData = await validateRes.json();
+    // Fail open: si la validacion fallo (error de API), dejamos pasar para no bloquear usuarios legitimos
+    if (!validateRes.ok || !validateData.choices) {
+      console.log("VALIDACION fallo, dejando pasar");
+    } else {
+    const validateAnswer = validateData.choices?.[0]?.message?.content?.trim().toUpperCase() || "YES";
+    if (!validateAnswer.includes("YES")) {
+      return Response.json({
+        error: "La imagen no parece ser una captura de una mano de poker. Por favor sube una captura de pantalla de GGPoker u otra sala.",
+      }, { status: 422 });
+    }
+    }
+
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY

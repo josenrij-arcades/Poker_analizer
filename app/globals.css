@@ -983,3 +983,17 @@ textarea {
   border-radius: 999px;
   background: linear-gradient(90deg, var(--primary), var(--primary-2));
 }
+
+/* ---------- Tabla de historial responsive ---------- */
+@media (max-width: 640px) {
+  /* Ocultar columna Posición (3ra) en el historial de manos */
+  .tabla-historial th:nth-child(3),
+  .tabla-historial td:nth-child(3) {
+    display: none;
+  }
+  .tabla-historial td:nth-child(2) {
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
