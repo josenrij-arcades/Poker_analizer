@@ -27,7 +27,7 @@ export default function LoginPage() {
       <div className="card">
         <h2 style={{ marginBottom: "0.25rem" }}>Poker Tracker</h2>
         <p style={{ color: "var(--slate)", marginBottom: "1.5rem", fontSize: "0.9rem" }}>
-          Acceso solo por invitación.
+          Inicia sesión para continuar.
         </p>
         <label>Email</label>
         <input
@@ -57,6 +57,11 @@ export default function LoginPage() {
         <p style={{ marginTop: "1.5rem", textAlign: "center" }}>
           <a href="/recuperar" style={{ color: "var(--slate)", fontSize: "0.9rem" }}>
             ¿Olvidaste tu contraseña?
+          </a>
+        </p>
+        <p style={{ marginTop: "0.5rem", textAlign: "center" }}>
+          <a href="/crear-cuenta" style={{ color: "var(--primary)", fontSize: "0.9rem", fontWeight: 600 }}>
+            ¿No tienes cuenta? Regístrate gratis
           </a>
         </p>
       </div>

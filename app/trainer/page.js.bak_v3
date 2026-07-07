@@ -1,0 +1,484 @@
+"use client";
+export const dynamic = "force-dynamic";
+
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "../../lib/supabaseClient";
+import { RANGOS_POSICION, isHandInRange } from "../../lib/mttParser";
+
+const RANKS = ["A", "K", "Q", "J", "T", "9", "8", "7", "6", "5", "4", "3", "2"];
+const SUITS = ["s", "h", "d", "c"];
+const SUIT_SYMBOL = { s: "♠", h: "♥", d: "♦", c: "♣" };
+const SUIT_COLOR = { s: "#0a0a0b", h: "var(--danger)", d: "var(--primary)", c: "var(--success)" };
+const POSICIONES = ["UTG", "MP", "CO", "BTN", "SB"];
+const MANOS_POR_SESION = 20;
+
+// ---------- Utilidades de manos ----------
+
+// Genera las 169 manos posibles en notacion (ej. {high:"A", low:"9", suited:true})
+function generarCombos() {
+  const combos = [];
+  for (let i = 0; i < RANKS.length; i++) {
+    for (let j = i; j < RANKS.length; j++) {
+      if (i === j) {
+        combos.push({ high: RANKS[i], low: RANKS[j], suited: false, pair: true });
+      } else {
+        combos.push({ high: RANKS[i], low: RANKS[j], suited: true, pair: false });
+        combos.push({ high: RANKS[i], low: RANKS[j], suited: false, pair: false });
+      }
+    }
+  }
+  return combos;
+}
+
+function comboEnRango(combo, rango) {
+  const s1 = "s";
+  const s2 = combo.suited ? "s" : "h";
+  return isHandInRange(combo.high, s1, combo.low, s2, rango);
+}
+
+// Manos borderline: dentro de este rango pero fuera del anterior mas tight,
+// o fuera de este pero dentro del siguiente mas loose
+function calcularBorderline(posicion, combos) {
+  const orden = ["UTG", "MP", "CO", "BTN"];
+  const rangoActual = RANGOS_POSICION[posicion];
+  const idx = orden.indexOf(posicion);
+
+  const masTight = idx > 0 ? RANGOS_POSICION[orden[idx - 1]] : null;
+  const masLoose = idx >= 0 && idx < orden.length - 1 ? RANGOS_POSICION[orden[idx + 1]] : null;
+
+  return combos.filter((c) => {
+    const enActual = comboEnRango(c, rangoActual);
+    if (masTight && enActual && !comboEnRango(c, masTight)) return true;
+    if (masLoose && !enActual && comboEnRango(c, masLoose)) return true;
+    if (posicion === "SB") {
+      const enBTN = comboEnRango(c, RANGOS_POSICION.BTN);
+      if (enActual !== enBTN) return true;
+    }
+    return false;
+  });
+}
+
+function categoriaDeMano(combo) {
+  if (combo.pair) {
+    const v = RANKS.indexOf(combo.high);
+    if (v <= 4) return "Par alto/medio";
+    return "Par bajo";
+  }
+  const gap = RANKS.indexOf(combo.low) - RANKS.indexOf(combo.high);
+  const esBroadway = RANKS.indexOf(combo.low) <= 4;
+  if (combo.high === "A") return combo.suited ? "As suited" : "As offsuit";
+  if (esBroadway) return combo.suited ? "Broadway suited" : "Broadway offsuit";
+  if (combo.suited && gap === 1) return "Conector suited";
+  if (combo.suited && gap === 2) return "Gapper suited";
+  if (combo.suited) return "Suited";
+  return "Offsuit";
+}
+
+// % aproximado de combos que se abren desde una posicion (ponderado real: par=6, suited=4, offsuit=12)
+function porcentajeApertura(rango, combos) {
+  let total = 0;
+  let dentro = 0;
+  for (const c of combos) {
+    const peso = c.pair ? 6 : c.suited ? 4 : 12;
+    total += peso;
+    if (comboEnRango(c, rango)) dentro += peso;
+  }
+  return (dentro / total) * 100;
+}
+
+function repartirMano(combos, borderlinePorPosicion) {
+  const posicion = POSICIONES[Math.floor(Math.random() * POSICIONES.length)];
+  // 65% de las veces: mano borderline (dificil). 35%: aleatoria pura
+  const usarBorderline = Math.random() < 0.65;
+  const pool = usarBorderline && borderlinePorPosicion[posicion]?.length > 0
+    ? borderlinePorPosicion[posicion]
+    : combos;
+  const combo = pool[Math.floor(Math.random() * pool.length)];
+
+  // Asignar palos visuales coherentes con suited/offsuit
+  const suit1 = SUITS[Math.floor(Math.random() * 4)];
+  let suit2;
+  if (combo.suited) {
+    suit2 = suit1;
+  } else {
+    do { suit2 = SUITS[Math.floor(Math.random() * 4)]; } while (suit2 === suit1 && !combo.pair);
+    if (combo.pair && suit2 === suit1) suit2 = SUITS[(SUITS.indexOf(suit1) + 1) % 4];
+  }
+
+  return { combo, posicion, suit1, suit2 };
+}
+
+// ---------- Componentes visuales ----------
+
+function Carta({ rank, suit }) {
+  return (
+    <div style={{
+      width: "72px",
+      height: "100px",
+      background: "var(--text)",
+      borderRadius: "8px",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontWeight: 700,
+      fontSize: "1.6rem",
+      color: SUIT_COLOR[suit],
+      boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
+    }}>
+      <span>{rank}</span>
+      <span style={{ fontSize: "1.8rem" }}>{SUIT_SYMBOL[suit]}</span>
+    </div>
+  );
+}
+
+function MiniGrid({ posicion, manoActual }) {
+  const rango = RANGOS_POSICION[posicion];
+  return (
+    <div>
+      <p style={{ color: "var(--muted)", fontSize: "0.8rem", marginBottom: "0.4rem" }}>
+        Rango de apertura de {posicion} (tu mano marcada):
+      </p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(13, 1fr)", gap: "1px", maxWidth: "420px", margin: "0 auto" }}>
+        {RANKS.map((rowRank, i) =>
+          RANKS.map((colRank, j) => {
+            let label, suited;
+            if (i === j) { label = `${rowRank}${colRank}`; suited = false; }
+            else if (i < j) { label = `${rowRank}${colRank}s`; suited = true; }
+            else { label = `${colRank}${rowRank}o`; suited = false; }
+
+            const high = i <= j ? rowRank : colRank;
+            const low = i <= j ? colRank : rowRank;
+            const enRango = isHandInRange(high, "s", low, suited ? "s" : "h", rango);
+
+            const esManoActual =
+              manoActual &&
+              high === manoActual.combo.high &&
+              low === manoActual.combo.low &&
+              suited === manoActual.combo.suited &&
+              (i === j) === manoActual.combo.pair;
+
+            return (
+              <div
+                key={`${i}-${j}`}
+                style={{
+                  aspectRatio: "1",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "0.5rem",
+                  fontFamily: "'IBM Plex Mono', monospace",
+                  borderRadius: "2px",
+                  background: esManoActual
+                    ? "var(--warning)"
+                    : enRango
+                    ? "var(--primary)"
+                    : "var(--bg-soft)",
+                  color: esManoActual || enRango ? "#0a0a0b" : "var(--muted-2)",
+                  fontWeight: esManoActual ? 700 : 400,
+                  outline: esManoActual ? "2px solid var(--warning)" : "none",
+                }}
+              >
+                {label}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Pagina principal ----------
+
+export default function TrainerPage() {
+  const [user, setUser] = useState(null);
+  const [enSesion, setEnSesion] = useState(false);
+  const [manoActual, setManoActual] = useState(null);
+  const [numeroMano, setNumeroMano] = useState(0);
+  const [feedback, setFeedback] = useState(null);
+  const [resultados, setResultados] = useState([]);
+  const [racha, setRacha] = useState(0);
+  const [mejorRacha, setMejorRacha] = useState(0);
+  const [sesionTerminada, setSesionTerminada] = useState(false);
+  const [sesionesGuardadas, setSesionesGuardadas] = useState([]);
+  const [mensajeGuardado, setMensajeGuardado] = useState("");
+
+  const combos = useMemo(() => generarCombos(), []);
+  const borderlinePorPosicion = useMemo(() => {
+    const map = {};
+    for (const p of POSICIONES) map[p] = calcularBorderline(p, combos);
+    return map;
+  }, [combos]);
+  const porcentajes = useMemo(() => {
+    const map = {};
+    for (const p of POSICIONES) map[p] = porcentajeApertura(RANGOS_POSICION[p], combos);
+    return map;
+  }, [combos]);
+
+  useEffect(() => {
+    init();
+  }, []);
+
+  async function init() {
+    const { data: authData } = await supabase.auth.getUser();
+    if (!authData?.user) {
+      window.location.href = "/login";
+      return;
+    }
+    setUser(authData.user);
+    cargarSesiones();
+  }
+
+  async function cargarSesiones() {
+    const { data } = await supabase
+      .from("gto_sessions")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(10);
+    setSesionesGuardadas(data || []);
+  }
+
+  function iniciarSesion() {
+    setEnSesion(true);
+    setSesionTerminada(false);
+    setResultados([]);
+    setNumeroMano(1);
+    setFeedback(null);
+    setRacha(0);
+    setMejorRacha(0);
+    setMensajeGuardado("");
+    setManoActual(repartirMano(combos, borderlinePorPosicion));
+  }
+
+  function responder(decision) {
+    if (feedback) return;
+    const { combo, posicion } = manoActual;
+    const rango = RANGOS_POSICION[posicion];
+    const estaEnRango = comboEnRango(combo, rango);
+    const respuestaCorrecta = estaEnRango ? "abrir" : "fold";
+    const acierto = decision === respuestaCorrecta;
+
+    const notacion = combo.pair
+      ? `${combo.high}${combo.low}`
+      : `${combo.high}${combo.low}${combo.suited ? "s" : "o"}`;
+
+    const registro = { mano: notacion, posicion, decision, correcta: respuestaCorrecta, acierto, categoria: categoriaDeMano(combo) };
+    setResultados([...resultados, registro]);
+
+    const nuevaRacha = acierto ? racha + 1 : 0;
+    setRacha(nuevaRacha);
+    if (nuevaRacha > mejorRacha) setMejorRacha(nuevaRacha);
+
+    setFeedback({
+      acierto,
+      correcta: respuestaCorrecta,
+      notacion,
+      categoria: categoriaDeMano(combo),
+      pctApertura: porcentajes[posicion],
+      explicacion: estaEnRango
+        ? `${notacion} SÍ está en el rango de ${posicion} (~${porcentajes[posicion].toFixed(0)}% de manos se abren desde ahí).`
+        : `${notacion} NO está en el rango de ${posicion} (~${porcentajes[posicion].toFixed(0)}% de manos se abren desde ahí; esta se queda fuera).`,
+    });
+  }
+
+  function siguienteMano() {
+    if (numeroMano >= MANOS_POR_SESION) {
+      setSesionTerminada(true);
+      setEnSesion(false);
+      guardarSesion();
+      return;
+    }
+    setNumeroMano(numeroMano + 1);
+    setFeedback(null);
+    setManoActual(repartirMano(combos, borderlinePorPosicion));
+  }
+
+  async function guardarSesion() {
+    const aciertos = resultados.filter((r) => r.acierto).length;
+    const byPosition = {};
+    for (const r of resultados) {
+      if (!byPosition[r.posicion]) byPosition[r.posicion] = { total: 0, aciertos: 0 };
+      byPosition[r.posicion].total++;
+      if (r.acierto) byPosition[r.posicion].aciertos++;
+    }
+    const errores = resultados.filter((r) => !r.acierto).slice(0, 10);
+
+    const { error } = await supabase.from("gto_sessions").insert({
+      user_id: user.id,
+      hands_played: resultados.length,
+      correct_count: aciertos,
+      accuracy_pct: (aciertos / resultados.length) * 100,
+      by_position: byPosition,
+      errores_ejemplos: errores,
+    });
+
+    if (!error) {
+      setMensajeGuardado("Sesión guardada.");
+      cargarSesiones();
+    }
+  }
+
+  const aciertos = resultados.filter((r) => r.acierto).length;
+
+  // Analisis de errores por categoria para el resumen
+  const erroresPorCategoria = {};
+  for (const r of resultados.filter((x) => !x.acierto)) {
+    erroresPorCategoria[r.categoria] = (erroresPorCategoria[r.categoria] || 0) + 1;
+  }
+  const categoriaProblema = Object.entries(erroresPorCategoria).sort((a, b) => b[1] - a[1])[0];
+
+  return (
+    <div>
+      <div className="card">
+        <h2>Entrenador GTO — Aperturas preflop</h2>
+        <p style={{ color: "var(--muted)", marginBottom: "1rem" }}>
+          Decide si abrir o foldear. La mayoría de las manos que te repartimos son
+          <strong> deliberadamente difíciles</strong> — cerca del borde del rango — porque ahí es donde se gana o se pierde el dinero.
+        </p>
+
+        {!enSesion && !sesionTerminada && (
+          <button type="button" onClick={iniciarSesion}>
+            Iniciar sesión de práctica ({MANOS_POR_SESION} manos)
+          </button>
+        )}
+
+        {enSesion && manoActual && (
+          <div style={{ textAlign: "center" }}>
+            <div style={{ display: "flex", justifyContent: "center", gap: "1.5rem", fontSize: "0.85rem", color: "var(--muted)" }}>
+              <span>Mano {numeroMano}/{MANOS_POR_SESION}</span>
+              <span>Aciertos: {aciertos}</span>
+              <span>Racha: {racha} {racha >= 5 ? "🔥" : ""}</span>
+            </div>
+            <p style={{ fontSize: "1.1rem", fontWeight: 600, margin: "0.75rem 0 1rem" }}>
+              Estás en <span style={{ color: "var(--primary)" }}>{manoActual.posicion}</span> — nadie ha entrado al bote
+            </p>
+
+            <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", marginBottom: "1.5rem" }}>
+              <Carta rank={manoActual.combo.high} suit={manoActual.suit1} />
+              <Carta rank={manoActual.combo.low} suit={manoActual.suit2} />
+            </div>
+
+            {!feedback && (
+              <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center" }}>
+                <button type="button" onClick={() => responder("abrir")} style={{ minWidth: "120px" }}>
+                  Abrir (Raise)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => responder("fold")}
+                  style={{ minWidth: "120px", background: "transparent", color: "var(--text)", border: "1px solid var(--border)" }}
+                >
+                  Fold
+                </button>
+              </div>
+            )}
+
+            {feedback && (
+              <div>
+                <p style={{
+                  fontSize: "1.3rem",
+                  fontWeight: 700,
+                  color: feedback.acierto ? "var(--success)" : "var(--danger)",
+                  marginBottom: "0.35rem",
+                }}>
+                  {feedback.acierto ? "✓ Correcto" : "✗ Incorrecto"}
+                </p>
+                <p style={{ color: "var(--muted)", marginBottom: "0.35rem" }}>{feedback.explicacion}</p>
+                <p style={{ color: "var(--muted-2)", fontSize: "0.85rem", marginBottom: "1rem" }}>
+                  Categoría: {feedback.categoria}
+                </p>
+
+                <div style={{ marginBottom: "1.25rem" }}>
+                  <MiniGrid posicion={manoActual.posicion} manoActual={manoActual} />
+                </div>
+
+                <button type="button" onClick={siguienteMano}>
+                  {numeroMano >= MANOS_POR_SESION ? "Ver resultados →" : "Siguiente mano →"}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {sesionTerminada && (
+          <div>
+            <h3 style={{ marginBottom: "0.5rem" }}>Resultados de la sesión</h3>
+            <div className="stat-row" style={{ marginBottom: "1rem" }}>
+              <div className="stat-block">
+                <span className="stat-label">Precisión</span>
+                <span className={`stat-value ${aciertos / resultados.length >= 0.7 ? "pos" : "neg"}`}>
+                  {((aciertos / resultados.length) * 100).toFixed(0)}%
+                </span>
+              </div>
+              <div className="stat-block">
+                <span className="stat-label">Aciertos</span>
+                <span className="stat-value">{aciertos}/{resultados.length}</span>
+              </div>
+              <div className="stat-block">
+                <span className="stat-label">Mejor racha</span>
+                <span className="stat-value">{mejorRacha}</span>
+              </div>
+            </div>
+
+            {categoriaProblema && (
+              <p style={{ color: "var(--warning)", marginBottom: "1rem" }}>
+                💡 Tu punto débil de hoy: <strong>{categoriaProblema[0]}</strong> ({categoriaProblema[1]} {categoriaProblema[1] === 1 ? "error" : "errores"}).
+                Revisa esas manos en la sección de Rangos.
+              </p>
+            )}
+
+            {resultados.filter((r) => !r.acierto).length > 0 && (
+              <>
+                <h3 style={{ fontSize: "1rem" }}>Manos donde fallaste</h3>
+                <table>
+                  <thead>
+                    <tr><th>Mano</th><th>Posición</th><th>Categoría</th><th>Tu decisión</th><th>Correcta</th></tr>
+                  </thead>
+                  <tbody>
+                    {resultados.filter((r) => !r.acierto).map((r, i) => (
+                      <tr key={i}>
+                        <td>{r.mano}</td>
+                        <td>{r.posicion}</td>
+                        <td>{r.categoria}</td>
+                        <td className="neg">{r.decision}</td>
+                        <td className="pos">{r.correcta}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+
+            {mensajeGuardado && <p style={{ color: "var(--muted)", marginTop: "1rem" }}>{mensajeGuardado}</p>}
+            <button type="button" onClick={iniciarSesion} style={{ marginTop: "1rem" }}>
+              Nueva sesión
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="card">
+        <h2>Historial de sesiones</h2>
+        <table>
+          <thead>
+            <tr><th>Fecha</th><th>Manos</th><th>Precisión</th></tr>
+          </thead>
+          <tbody>
+            {sesionesGuardadas.map((s) => (
+              <tr key={s.id}>
+                <td>{new Date(s.created_at).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" })}</td>
+                <td>{s.hands_played}</td>
+                <td className={s.accuracy_pct >= 70 ? "pos" : "neg"}>{s.accuracy_pct?.toFixed(0)}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {sesionesGuardadas.length === 0 && (
+          <p style={{ color: "var(--muted)" }}>Aún no has completado sesiones de práctica.</p>
+        )}
+      </div>
+    </div>
+  );
+}

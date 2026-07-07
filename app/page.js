@@ -26,6 +26,10 @@ export default function HomePage() {
       .select("*")
       .eq("id", u.id)
       .single();
+    if (!profileData || !profileData.username) {
+      window.location.href = "/onboarding";
+      return;
+    }
     setProfile(profileData);
 
     const sieteDiasAtras = new Date();
